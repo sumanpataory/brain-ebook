@@ -1,6 +1,6 @@
 /**
  * Success Rewired — Brain Exercise eBook Reader
- * All IDs are matched 100% with index.html and style.css.
+ * Optimized for full-width mobile PDF rendering.
  */
 
 const CONFIG = {
@@ -133,7 +133,8 @@ async function renderPage(pageNum) {
   state.isRendering = true;
   try {
     const page = await state.pdfDoc.getPage(pageNum);
-    const containerWidth = Math.min(window.innerWidth - 24, 800);
+    // Use almost the full mobile screen width for larger, easier-to-read text
+    const containerWidth = Math.min(window.innerWidth - 8, 820);
     const unscaledViewport = page.getViewport({ scale: 1 });
     const cssScale = containerWidth / unscaledViewport.width;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);

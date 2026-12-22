@@ -15,7 +15,7 @@
   --banner-text: #134e4a;
   --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
   --canvas-filter: none;
-  --radius: 12px;
+  --radius: 6px;
 }
 
 [data-theme="dark"] {
@@ -219,7 +219,7 @@ body {
 }
 
 /* ==========================================================================
-   Reader Area & PDF Canvas
+   Reader Area & PDF Canvas (Full mobile width for larger, clearer text)
    ========================================================================== */
 .reader-container {
   flex: 1;
@@ -227,7 +227,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding: 1rem 0.75rem 2rem;
+  padding: 0.4rem 0.25rem 1.5rem;
   overflow-x: auto;
   overflow-y: auto;
 }
@@ -300,7 +300,7 @@ body {
   text-align: center;
   background-color: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 12px;
   box-shadow: var(--shadow);
 }
 
