@@ -1,4 +1,4 @@
-const CACHE_NAME = 'brain-ebook-v5';
+const CACHE_NAME = 'brain-ebook-v6';
 
 const ASSETS = [
   './',
