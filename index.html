@@ -1,91 +1,153 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>Brain Exercise eBook — Free Preview</title>
-  <meta name="theme-color" content="#0f766e" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes" />
+  <meta name="theme-color" content="#0f766e" id="theme-color-meta" />
+  <meta name="description" content="Success Rewired — Read your Brain Exercise eBook anywhere, offline and distraction-free." />
+
+  <!-- iOS PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SuccessRewired" />
+  <link rel="apple-touch-icon" href="./icon.png" />
+
+  <title>Success Rewired — Brain Exercise eBook</title>
+
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./style.css" />
-  <!-- PDF.js CDN -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-</head>
-<body class="light-mode">
 
-  <!-- Add to Home Screen Banner -->
-  <div id="install-banner" class="install-banner hidden">
-    <div class="install-text">
-      <strong>Add to Home Screen</strong>
-      <span>So you never lose your book & progress!</span>
+  <!-- PDF.js via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <!-- Install / Add to Home Screen Banner (Hidden in standalone mode) -->
+  <div id="install-banner" class="install-banner" role="banner" aria-label="Install App">
+    <p class="install-banner__text">Add this app to your Home Screen so you never lose your book!</p>
+    <div class="install-banner__actions">
+      <button id="install-btn" class="btn btn--primary btn--sm" type="button">Add to Home Screen</button>
+      <button id="dismiss-install-btn" class="btn-icon btn-icon--subtle" type="button" aria-label="Dismiss banner">✕</button>
     </div>
-    <button id="install-btn" class="btn-primary">Add to Home Screen</button>
-    <button id="close-install-btn" class="btn-icon" aria-label="Close">✕</button>
   </div>
 
-  <!-- Top Header -->
-  <header class="app-header">
-    <div class="header-left">
-      <h1 class="app-title">Brain Exercise eBook</h1>
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar__left">
+      <span class="brand-title">Success Rewired</span>
     </div>
-    <div class="header-actions">
-      <button id="bookmark-toggle-btn" class="btn-icon" title="Bookmark this page">☆</button>
-      <button id="bookmarks-list-btn" class="btn-icon" title="Saved Bookmarks">📑</button>
-      <button id="theme-toggle-btn" class="btn-icon" title="Toggle Dark/Light Mode">🌙</button>
+
+    <div class="topbar__right">
+      <button id="bookmark-toggle-btn" class="btn-icon" type="button" aria-label="Bookmark this page" title="Bookmark this page">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+        </svg>
+      </button>
+
+      <button id="bookmarks-drawer-btn" class="btn-icon" type="button" aria-label="View saved bookmarks" title="Bookmarks">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <line x1="3" y1="6" x2="3.01" y2="6"></line>
+          <line x1="3" y1="12" x2="3.01" y2="12"></line>
+          <line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+      </button>
+
+      <button id="theme-toggle-btn" class="btn-icon" type="button" aria-label="Toggle Light/Dark mode" title="Toggle theme">
+        <svg id="theme-icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        <svg id="theme-icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
     </div>
   </header>
 
   <!-- Main Reader Area -->
-  <main class="reader-container">
-    <div id="loading-indicator" class="loading-indicator">Loading book...</div>
+  <main class="reader-container" id="reader-container">
+    <!-- Loading State -->
+    <div id="loading-state" class="state-message">
+      <div class="spinner"></div>
+      <p>Loading your book...</p>
+    </div>
 
-    <!-- Fixed Canvas Wrapper (No stretching) -->
-    <div id="canvas-wrapper" class="canvas-wrapper hidden">
+    <!-- Error State -->
+    <div id="error-state" class="state-message" hidden>
+      <p id="error-message">Unable to load <code>./free-book.pdf</code>.</p>
+      <button id="retry-btn" class="btn btn--primary btn--sm" type="button" style="margin-top: 0.75rem;">Try Again</button>
+    </div>
+
+    <!-- PDF Canvas Wrapper -->
+    <div id="canvas-wrapper" class="canvas-wrapper" hidden>
       <canvas id="pdf-canvas"></canvas>
     </div>
 
-    <!-- Paid Upgrade Card (Shown on last page) -->
-    <div id="upgrade-card" class="upgrade-card hidden">
-      <h2>Finished the first 5 free lessons?</h2>
-      <p>Unlock the Full Book (282 Brain Exercises) with lifetime access.</p>
-      <div class="price-tag">$5 One-Time</div>
-      <button class="btn-upgrade" disabled>Unlock Full Book (Coming Soon)</button>
-      <small>Instant access after payment</small>
-    </div>
+    <!-- Paid Preview Upsell Card (Shown on the last page of the free PDF) -->
+    <section id="upsell-card" class="upsell-card" hidden aria-label="Unlock Full Book">
+      <div class="upsell-card__badge">Free Preview Complete</div>
+      <h2 class="upsell-card__title">Finished the first 5 free lessons?</h2>
+      <p class="upsell-card__subtitle">
+        Unlock the Full Book (282 Brain Exercises) — <strong>$5 One-Time</strong>
+      </p>
+      <button id="unlock-full-book-btn" class="btn btn--primary btn--block" type="button" disabled>
+        Unlock Full Book (Coming Soon)
+      </button>
+      <p class="upsell-card__note">Instant lifetime access via Gumroad + Supabase (Phase 2).</p>
+    </section>
   </main>
 
-  <!-- Bottom Navigation Bar -->
-  <footer class="reader-controls">
-    <button id="prev-btn" class="btn-nav" disabled>← Prev</button>
-    <span id="page-indicator" class="page-indicator">Page 1 of --</span>
-    <button id="next-btn" class="btn-nav" disabled>Next →</button>
+  <!-- Bottom Page Controls -->
+  <footer class="bottombar">
+    <button id="prev-page-btn" class="btn btn--secondary" type="button" disabled>
+      ← Prev
+    </button>
+    <span id="page-indicator" class="page-indicator">Page — of —</span>
+    <button id="next-page-btn" class="btn btn--secondary" type="button" disabled>
+      Next →
+    </button>
   </footer>
 
-  <!-- Bookmarks Modal -->
-  <div id="bookmarks-modal" class="modal hidden">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>Saved Bookmarks</h3>
-        <button id="close-bookmarks-btn" class="btn-icon">✕</button>
+  <!-- Bookmarks Modal / Drawer -->
+  <div id="bookmarks-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="bookmarks-modal-title">
+    <div class="modal__backdrop" data-close-modal="bookmarks-modal"></div>
+    <div class="modal__sheet">
+      <div class="modal__header">
+        <h2 id="bookmarks-modal-title">Saved Bookmarks</h2>
+        <button class="btn-icon" type="button" data-close-modal="bookmarks-modal" aria-label="Close bookmarks">✕</button>
       </div>
-      <ul id="bookmarks-list" class="bookmarks-list"></ul>
+      <div id="bookmarks-list" class="bookmarks-list"></div>
     </div>
   </div>
 
   <!-- iOS Install Guide Modal -->
-  <div id="ios-modal" class="modal hidden">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>Install on iPhone</h3>
-        <button id="close-ios-btn" class="btn-icon">✕</button>
+  <div id="ios-install-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ios-modal-title">
+    <div class="modal__backdrop" data-close-modal="ios-install-modal"></div>
+    <div class="modal__sheet">
+      <div class="modal__header">
+        <h2 id="ios-modal-title">Add to Home Screen (iPhone/iPad)</h2>
+        <button class="btn-icon" type="button" data-close-modal="ios-install-modal" aria-label="Close guide">✕</button>
       </div>
       <div class="ios-steps">
-        <p>1. Tap the <strong>Share (↑)</strong> icon at the bottom of Safari.</p>
-        <p>2. Scroll down and tap <strong>"Add to Home Screen"</strong>.</p>
-        <p>3. Tap <strong>Add</strong> in the top-right corner.</p>
+        <p>Install this reader on your Home Screen for quick, full-screen, offline access:</p>
+        <ol>
+          <li>Tap the <strong>Share</strong> icon <span class="ios-icon-badge">⎋</span> at the bottom of Safari.</li>
+          <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+          <li>Tap <strong>Add</strong> in the top-right corner.</li>
+        </ol>
+        <button class="btn btn--primary btn--block" type="button" data-close-modal="ios-install-modal">Got it</button>
       </div>
     </div>
   </div>
-
-  <script src="./app.js"></script>
 </body>
 </html>

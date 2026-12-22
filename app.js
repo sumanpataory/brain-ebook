@@ -1,17 +1,10 @@
 /**
- * Brain Exercise eBook Reader — Phase 1 (Free Preview)
- * Complete, self-healing app.js with wait/retry logic for mobile PWAs.
- * Ready for Phase 2 (Supabase Auth + Private Paid PDF + Gumroad unlock).
+ * Success Rewired — Brain Exercise eBook Reader
+ * All IDs are matched 100% with index.html and style.css.
  */
 
 const CONFIG = {
-  // Phase 1: Public free preview PDF (relative path for GitHub Pages subpath safety)
   FREE_PDF_URL: './free-book.pdf',
-  // Phase 2 placeholders (ready for Supabase + Gumroad integration)
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
-  GUMROAD_PRODUCT_URL: '',
-  // localStorage keys
   STORAGE_LAST_PAGE: 'brain_ebook_last_page',
   STORAGE_BOOKMARKS: 'brain_ebook_bookmarks',
   STORAGE_THEME: 'brain_ebook_theme',
@@ -28,35 +21,15 @@ const state = {
   bookmarks: [],
 };
 
-// DOM References (safe lookup)
-const el = {
-  canvas: null,
-  canvasWrapper: null,
-  loadingState: null,
-  errorState: null,
-  upsellCard: null,
-  prevBtn: null,
-  nextBtn: null,
-  pageIndicator: null,
-  bookmarkToggleBtn: null,
-  bookmarksDrawerBtn: null,
-  bookmarksModal: null,
-  bookmarksList: null,
-  themeToggleBtn: null,
-  sunIcon: null,
-  moonIcon: null,
-  themeColorMeta: null,
-  installBanner: null,
-  installBtn: null,
-  dismissInstallBtn: null,
-  iosInstallModal: null,
-};
+const el = {};
 
-function cacheDomElements() {
+function cacheElements() {
   el.canvas = document.getElementById('pdf-canvas');
   el.canvasWrapper = document.getElementById('canvas-wrapper');
   el.loadingState = document.getElementById('loading-state');
   el.errorState = document.getElementById('error-state');
+  el.errorMessage = document.getElementById('error-message');
+  el.retryBtn = document.getElementById('retry-btn');
   el.upsellCard = document.getElementById('upsell-card');
   el.prevBtn = document.getElementById('prev-page-btn');
   el.nextBtn = document.getElementById('next-page-btn');
@@ -75,11 +48,8 @@ function cacheDomElements() {
   el.iosInstallModal = document.getElementById('ios-install-modal');
 }
 
-/* ==========================================================================
-   Initialization
-   ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
-  cacheDomElements();
+  cacheElements();
   initTheme();
   loadBookmarks();
   initInstallBanner();
@@ -100,35 +70,22 @@ function registerServiceWorker() {
   }
 }
 
-/* ==========================================================================
-   PDF.js Loading & Rendering (With Wait & Auto-Retry)
-   ========================================================================== */
-async function resolveBookSource() {
-  // Phase 2 hook:
-  // If user is authenticated via Supabase and has purchased the full book,
-  // return a short-lived signed URL for the private paid PDF here.
-  return CONFIG.FREE_PDF_URL;
-}
-
-async function waitForPdfJs(maxRetries = 30, delay = 250) {
+async function waitForPdfJs(maxRetries = 30, delay = 200) {
   for (let i = 0; i < maxRetries; i++) {
-    if (typeof pdfjsLib !== 'undefined') {
-      return true;
-    }
+    if (typeof pdfjsLib !== 'undefined') return true;
     await new Promise((resolve) => setTimeout(resolve, delay));
   }
   return false;
 }
 
 async function initPdfJs() {
-  if (el.loadingState) el.loadingState.hidden = false;
-  if (el.errorState) el.errorState.hidden = true;
+  el.loadingState.hidden = false;
+  el.errorState.hidden = true;
+  el.canvasWrapper.hidden = true;
 
-  // Wait for PDF.js CDN to finish loading before initializing
   const isLoaded = await waitForPdfJs();
   if (!isLoaded) {
-    console.error('PDF.js failed to load in time.');
-    showError();
+    showError('PDF viewer engine failed to load. Please check your internet connection.');
     return;
   }
 
@@ -136,9 +93,8 @@ async function initPdfJs() {
     'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
   try {
-    const bookUrl = await resolveBookSource();
     const loadingTask = pdfjsLib.getDocument({
-      url: bookUrl,
+      url: CONFIG.FREE_PDF_URL,
       disableAutoFetch: false,
       disableStream: false,
     });
@@ -146,10 +102,6 @@ async function initPdfJs() {
     state.pdfDoc = await loadingTask.promise;
     state.totalPages = state.pdfDoc.numPages;
 
-    // Clear retry flag on success
-    sessionStorage.removeItem('pdf_retried');
-
-    // Restore last read page if valid
     const savedPage = parseInt(localStorage.getItem(CONFIG.STORAGE_LAST_PAGE), 10);
     if (!Number.isNaN(savedPage) && savedPage >= 1 && savedPage <= state.totalPages) {
       state.currentPage = savedPage;
@@ -157,36 +109,30 @@ async function initPdfJs() {
       state.currentPage = 1;
     }
 
-    if (el.loadingState) el.loadingState.hidden = true;
-    if (el.canvasWrapper) el.canvasWrapper.hidden = false;
+    el.loadingState.hidden = true;
+    el.canvasWrapper.hidden = false;
     renderPage(state.currentPage);
   } catch (error) {
     console.error('Error loading PDF:', error);
-    // Auto-retry once after 1 second if the initial network request stalls
-    if (!sessionStorage.getItem('pdf_retried')) {
-      sessionStorage.setItem('pdf_retried', 'true');
-      setTimeout(() => initPdfJs(), 1000);
-    } else {
-      sessionStorage.removeItem('pdf_retried');
-      showError();
-    }
+    showError('Unable to load ./free-book.pdf. Please try again.');
   }
 }
 
-function showError() {
-  if (el.loadingState) el.loadingState.hidden = true;
-  if (el.canvasWrapper) el.canvasWrapper.hidden = true;
-  if (el.errorState) el.errorState.hidden = false;
+function showError(msg) {
+  el.loadingState.hidden = true;
+  el.canvasWrapper.hidden = true;
+  el.errorState.hidden = false;
+  if (el.errorMessage && msg) {
+    el.errorMessage.textContent = msg;
+  }
 }
 
 async function renderPage(pageNum) {
-  if (!state.pdfDoc || !el.canvas) return;
+  if (!state.pdfDoc) return;
 
   state.isRendering = true;
   try {
     const page = await state.pdfDoc.getPage(pageNum);
-
-    // Responsive scaling for mobile & desktop with sharp HiDPI rendering
     const containerWidth = Math.min(window.innerWidth - 24, 800);
     const unscaledViewport = page.getViewport({ scale: 1 });
     const cssScale = containerWidth / unscaledViewport.width;
@@ -200,12 +146,8 @@ async function renderPage(pageNum) {
     el.canvas.style.width = `${Math.floor(viewport.width / dpr)}px`;
     el.canvas.style.height = `${Math.floor(viewport.height / dpr)}px`;
 
-    await page.render({
-      canvasContext: ctx,
-      viewport,
-    }).promise;
+    await page.render({ canvasContext: ctx, viewport }).promise;
 
-    // Save progress
     localStorage.setItem(CONFIG.STORAGE_LAST_PAGE, String(pageNum));
     updateUIControls();
   } catch (err) {
@@ -231,69 +173,47 @@ function queueRenderPage(pageNum) {
 }
 
 function updateUIControls() {
-  if (el.pageIndicator) {
-    el.pageIndicator.textContent = `Page ${state.currentPage} of ${state.totalPages}`;
-  }
-  if (el.prevBtn) el.prevBtn.disabled = state.currentPage <= 1;
-  if (el.nextBtn) el.nextBtn.disabled = state.currentPage >= state.totalPages;
+  el.pageIndicator.textContent = `Page ${state.currentPage} of ${state.totalPages}`;
+  el.prevBtn.disabled = state.currentPage <= 1;
+  el.nextBtn.disabled = state.currentPage >= state.totalPages;
 
-  // Bookmark button state
-  if (el.bookmarkToggleBtn) {
-    const isSaved = state.bookmarks.includes(state.currentPage);
-    el.bookmarkToggleBtn.classList.toggle('is-bookmarked', isSaved);
-    el.bookmarkToggleBtn.setAttribute(
-      'aria-label',
-      isSaved ? 'Remove bookmark' : 'Bookmark this page'
-    );
-  }
+  const isSaved = state.bookmarks.includes(state.currentPage);
+  el.bookmarkToggleBtn.classList.toggle('is-bookmarked', isSaved);
+  el.bookmarkToggleBtn.setAttribute(
+    'aria-label',
+    isSaved ? 'Remove bookmark' : 'Bookmark this page'
+  );
 
-  // Show Paid Preview Upsell Card on the last page
-  if (el.upsellCard) {
-    el.upsellCard.hidden = state.currentPage !== state.totalPages;
-  }
+  el.upsellCard.hidden = state.currentPage !== state.totalPages;
 }
 
-/* ==========================================================================
-   Disable Right-Click / Context Menu on Canvas
-   ========================================================================== */
 function initCanvasProtection() {
-  if (el.canvasWrapper) {
-    el.canvasWrapper.addEventListener('contextmenu', (e) => e.preventDefault());
-  }
-  if (el.canvas) {
-    el.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  }
+  el.canvasWrapper.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-/* ==========================================================================
-   Navigation & Resize Events
-   ========================================================================== */
 function bindEvents() {
-  if (el.prevBtn) {
-    el.prevBtn.addEventListener('click', () => {
-      if (state.currentPage > 1) {
-        queueRenderPage(state.currentPage - 1);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    });
-  }
+  el.retryBtn.addEventListener('click', initPdfJs);
 
-  if (el.nextBtn) {
-    el.nextBtn.addEventListener('click', () => {
-      if (state.currentPage < state.totalPages) {
-        queueRenderPage(state.currentPage + 1);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    });
-  }
-
-  // Keyboard arrow navigation
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowLeft' && el.prevBtn) el.prevBtn.click();
-    if (e.key === 'ArrowRight' && el.nextBtn) el.nextBtn.click();
+  el.prevBtn.addEventListener('click', () => {
+    if (state.currentPage > 1) {
+      queueRenderPage(state.currentPage - 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   });
 
-  // Responsive re-render on orientation change / resize
+  el.nextBtn.addEventListener('click', () => {
+    if (state.currentPage < state.totalPages) {
+      queueRenderPage(state.currentPage + 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') el.prevBtn.click();
+    if (e.key === 'ArrowRight') el.nextBtn.click();
+  });
+
   let resizeTimer;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
@@ -302,26 +222,15 @@ function bindEvents() {
     }, 200);
   });
 
-  // Bookmarks
-  if (el.bookmarkToggleBtn) {
-    el.bookmarkToggleBtn.addEventListener('click', toggleCurrentBookmark);
-  }
-  if (el.bookmarksDrawerBtn && el.bookmarksModal) {
-    el.bookmarksDrawerBtn.addEventListener('click', () => {
-      renderBookmarksList();
-      el.bookmarksModal.hidden = false;
-    });
-  }
+  el.bookmarkToggleBtn.addEventListener('click', toggleCurrentBookmark);
+  el.bookmarksDrawerBtn.addEventListener('click', () => {
+    renderBookmarksList();
+    el.bookmarksModal.hidden = false;
+  });
 
-  // Theme toggle
-  if (el.themeToggleBtn) {
-    el.themeToggleBtn.addEventListener('click', toggleTheme);
-  }
+  el.themeToggleBtn.addEventListener('click', toggleTheme);
 }
 
-/* ==========================================================================
-   Bookmarks (localStorage)
-   ========================================================================== */
 function loadBookmarks() {
   try {
     const raw = localStorage.getItem(CONFIG.STORAGE_BOOKMARKS);
@@ -350,7 +259,6 @@ function toggleCurrentBookmark() {
 }
 
 function renderBookmarksList() {
-  if (!el.bookmarksList) return;
   el.bookmarksList.innerHTML = '';
 
   if (state.bookmarks.length === 0) {
@@ -371,7 +279,7 @@ function renderBookmarksList() {
     jumpBtn.textContent = `Page ${pageNum}`;
     jumpBtn.addEventListener('click', () => {
       queueRenderPage(pageNum);
-      if (el.bookmarksModal) el.bookmarksModal.hidden = true;
+      el.bookmarksModal.hidden = true;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
@@ -393,9 +301,6 @@ function renderBookmarksList() {
   });
 }
 
-/* ==========================================================================
-   Theme Toggle (Light / Dark)
-   ========================================================================== */
 function initTheme() {
   const saved = localStorage.getItem(CONFIG.STORAGE_THEME) || 'light';
   applyTheme(saved);
@@ -411,16 +316,11 @@ function toggleTheme() {
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   const isDark = theme === 'dark';
-  if (el.sunIcon) el.sunIcon.hidden = isDark;
-  if (el.moonIcon) el.moonIcon.hidden = !isDark;
-  if (el.themeColorMeta) {
-    el.themeColorMeta.setAttribute('content', isDark ? '#181b21' : '#0f766e');
-  }
+  el.sunIcon.hidden = isDark;
+  el.moonIcon.hidden = !isDark;
+  el.themeColorMeta.setAttribute('content', isDark ? '#181b21' : '#0f766e');
 }
 
-/* ==========================================================================
-   Add to Home Screen (Android Chrome + iOS Safari)
-   ========================================================================== */
 function isStandalone() {
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
@@ -433,14 +333,11 @@ function isIos() {
 }
 
 function initInstallBanner() {
-  if (!el.installBanner) return;
-
   if (isStandalone() || localStorage.getItem(CONFIG.STORAGE_INSTALL_DISMISSED) === 'true') {
     el.installBanner.hidden = true;
     return;
   }
 
-  // Android / Chrome native prompt
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     state.deferredInstallPrompt = e;
@@ -452,34 +349,27 @@ function initInstallBanner() {
     state.deferredInstallPrompt = null;
   });
 
-  if (el.installBtn) {
-    el.installBtn.addEventListener('click', async () => {
-      if (state.deferredInstallPrompt) {
-        state.deferredInstallPrompt.prompt();
-        const { outcome } = await state.deferredInstallPrompt.userChoice;
-        if (outcome === 'accepted') {
-          el.installBanner.hidden = true;
-        }
-        state.deferredInstallPrompt = null;
-      } else if (isIos() && el.iosInstallModal) {
-        el.iosInstallModal.hidden = false;
-      } else if (el.iosInstallModal) {
-        el.iosInstallModal.hidden = false;
+  el.installBtn.addEventListener('click', async () => {
+    if (state.deferredInstallPrompt) {
+      state.deferredInstallPrompt.prompt();
+      const { outcome } = await state.deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        el.installBanner.hidden = true;
       }
-    });
-  }
+      state.deferredInstallPrompt = null;
+    } else if (isIos()) {
+      el.iosInstallModal.hidden = false;
+    } else {
+      el.iosInstallModal.hidden = false;
+    }
+  });
 
-  if (el.dismissInstallBtn) {
-    el.dismissInstallBtn.addEventListener('click', () => {
-      el.installBanner.hidden = true;
-      localStorage.setItem(CONFIG.STORAGE_INSTALL_DISMISSED, 'true');
-    });
-  }
+  el.dismissInstallBtn.addEventListener('click', () => {
+    el.installBanner.hidden = true;
+    localStorage.setItem(CONFIG.STORAGE_INSTALL_DISMISSED, 'true');
+  });
 }
 
-/* ==========================================================================
-   Modal Helpers
-   ========================================================================== */
 function initModals() {
   document.querySelectorAll('[data-close-modal]').forEach((trigger) => {
     trigger.addEventListener('click', () => {
