@@ -1,6 +1,6 @@
 /**
  * Success Rewired — Brain Exercise eBook Reader
- * Optimized for full-width mobile PDF rendering.
+ * Complete, self-healing app.js synced 100% with index.html and style.css.
  */
 
 const CONFIG = {
@@ -102,6 +102,8 @@ async function initPdfJs() {
     state.pdfDoc = await loadingTask.promise;
     state.totalPages = state.pdfDoc.numPages;
 
+    sessionStorage.removeItem('pdf_retried');
+
     const savedPage = parseInt(localStorage.getItem(CONFIG.STORAGE_LAST_PAGE), 10);
     if (!Number.isNaN(savedPage) && savedPage >= 1 && savedPage <= state.totalPages) {
       state.currentPage = savedPage;
@@ -114,7 +116,13 @@ async function initPdfJs() {
     renderPage(state.currentPage);
   } catch (error) {
     console.error('Error loading PDF:', error);
-    showError('Unable to load ./free-book.pdf. Please try again.');
+    if (!sessionStorage.getItem('pdf_retried')) {
+      sessionStorage.setItem('pdf_retried', 'true');
+      setTimeout(() => initPdfJs(), 1000);
+    } else {
+      sessionStorage.removeItem('pdf_retried');
+      showError('Unable to load ./free-book.pdf. Please try again.');
+    }
   }
 }
 
@@ -133,8 +141,7 @@ async function renderPage(pageNum) {
   state.isRendering = true;
   try {
     const page = await state.pdfDoc.getPage(pageNum);
-    // Use almost the full mobile screen width for larger, easier-to-read text
-    const containerWidth = Math.min(window.innerWidth - 8, 820);
+    const containerWidth = Math.min(window.innerWidth - 12, 820);
     const unscaledViewport = page.getViewport({ scale: 1 });
     const cssScale = containerWidth / unscaledViewport.width;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);

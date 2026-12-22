@@ -219,7 +219,7 @@ body {
 }
 
 /* ==========================================================================
-   Reader Area & PDF Canvas (100% Fixed Aspect Ratio)
+   Reader Area & PDF Canvas (100% Fixed Aspect Ratio for Mobile & Desktop)
    ========================================================================== */
 .reader-container {
   flex: 1 0 auto;
