@@ -1,6 +1,6 @@
 /**
  * Success Rewired — Brain Exercise eBook Reader
- * Complete, self-healing app.js synced 100% with index.html and style.css.
+ * High-DPI rendering enabled so text & images stay sharp when zoomed.
  */
 
 const CONFIG = {
@@ -144,15 +144,18 @@ async function renderPage(pageNum) {
     const containerWidth = Math.min(window.innerWidth - 12, 820);
     const unscaledViewport = page.getViewport({ scale: 1 });
     const cssScale = containerWidth / unscaledViewport.width;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    const viewport = page.getViewport({ scale: cssScale * dpr });
+    // Render at high resolution (3x–4x) so text & images stay sharp when zoomed
+    const dpr = window.devicePixelRatio || 1;
+    const renderQuality = Math.min(Math.max(dpr * 2, 3), 4);
+
+    const viewport = page.getViewport({ scale: cssScale * renderQuality });
     const ctx = el.canvas.getContext('2d');
 
     el.canvas.width = Math.floor(viewport.width);
     el.canvas.height = Math.floor(viewport.height);
-    el.canvas.style.width = `${Math.floor(viewport.width / dpr)}px`;
-    el.canvas.style.height = `${Math.floor(viewport.height / dpr)}px`;
+    el.canvas.style.width = `${Math.floor(viewport.width / renderQuality)}px`;
+    el.canvas.style.height = `${Math.floor(viewport.height / renderQuality)}px`;
 
     await page.render({ canvasContext: ctx, viewport }).promise;
 
