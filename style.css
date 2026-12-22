@@ -219,7 +219,7 @@ body {
 }
 
 /* ==========================================================================
-   Reader Area & PDF Canvas (Full mobile width for larger, clearer text)
+   Reader Area & PDF Canvas (Fixed Aspect Ratio for Desktop & Mobile)
    ========================================================================== */
 .reader-container {
   flex: 1;
@@ -235,8 +235,10 @@ body {
 .canvas-wrapper {
   display: flex;
   justify-content: center;
-  width: 100%;
-  max-width: 820px;
+  align-items: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
   border-radius: var(--radius);
   overflow: hidden;
   box-shadow: var(--shadow);
@@ -249,7 +251,7 @@ body {
 #pdf-canvas {
   display: block;
   max-width: 100%;
-  height: auto !important;
+  height: auto;
   filter: var(--canvas-filter);
   transition: filter 0.2s ease;
 }
