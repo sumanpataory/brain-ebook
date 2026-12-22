@@ -1,28 +1,24 @@
 {
   "name": "Success Rewired — Brain Exercise eBook",
   "short_name": "SuccessRewired",
-  "description": "A clean, mobile-first offline reader for your Brain Exercise eBook.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#0f766e",
   "theme_color": "#0f766e",
+  "orientation": "portrait",
   "icons": [
     {
       "src": "./icon.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "./icon.png",
       "sizes": "512x512",
-      "type": "image/png"
-    },
-    {
-      "src": "./icon.png",
-      "sizes": "1024x1024",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
